@@ -1,0 +1,16 @@
+{
+  "workspace": {
+    "id": "2689b61b-b192-46ea-835a-3d5368ede2e7"
+  },
+  "entities": {
+    "environments": [],
+    "flows": [],
+    "globals": [],
+    "mocks": [],
+    "specs": [
+      "../ms-cliente/target/classes/openapi.yml",
+      "../ms-cliente/src/main/resources/openapi.yml"
+    ],
+    "collections": []
+  }
+}
