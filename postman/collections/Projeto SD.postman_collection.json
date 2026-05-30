@@ -1,0 +1,439 @@
+{
+  "info": {
+    "_postman_id": "61f04c3f-71a1-42fc-858e-45f7ccd51c17",
+    "name": "Projeto SD",
+    "description": "API para cadastro de novos usuários no ecossistema de microserviços.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "users",
+      "item": [
+        {
+          "name": "Cadastro de cliente",
+          "id": "303a4216-0d1d-4697-82d0-6e37c4c877f0",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"alan\",\n  \"email\": \"alan2@example.com\",\n  \"cpf\": \"10784425499\",\n  \"phone\": \"21994739721\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Clientes Cadastrados",
+          "id": "a6b12b8b-7304-4c1e-842b-9c5941febcd6",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cadastro-Atualizar PIX",
+          "id": "ea3f0ebb-332e-49ac-8739-1702b1f0ef73",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"pixKey\":\"teste3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/3/pix-key",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "3",
+                "pix-key"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Deletar PIX Copy",
+          "id": "290163df-4ca9-4265-be50-447a4465c68f",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"pixKey\":\"teste\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/1/pix-key",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "1",
+                "pix-key"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Deposito de $",
+          "id": "c0531c6e-b7fd-48c4-ba2e-c9050d75d4d1",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"amount\":100.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/1/deposit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "1",
+                "deposit"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "e139ad7d-596d-4013-8874-9c85711d78fd"
+    },
+    {
+      "name": "PIX",
+      "item": [
+        {
+          "name": "Transferencia PIX",
+          "id": "c6427a80-ff7a-4b5a-9a71-c031c9228671",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originCustomerId\": 1,\n  \"destinationPixKey\": \"teste3\",\n  \"amount\": \"5\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pix/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pix",
+                "transfer"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "3e798bd2-e3c8-4aab-b79e-ec6ea2012721"
+    },
+    {
+      "name": "Cartao",
+      "item": [
+        {
+          "name": "Ativar Cartao",
+          "id": "c3a3a17a-7744-43a3-a6a0-f48479434cfb",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/activate/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "activate",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Desativar Cartao",
+          "id": "0841cee6-23e9-468a-9cc8-2c1774e9abec",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/deactivate/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "deactivate",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Carregar Cartao",
+          "id": "5a5369d3-0efd-42c6-8cd3-36530fd5b045",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/load-balance/1?amount=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "load-balance",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "amount",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver Cartao",
+          "id": "43507b00-8628-4588-95c3-e4131a1a2509",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/customer/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "customer",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "ef8b6299-cae4-4564-9866-c77f5789a924"
+    },
+    {
+      "name": "Fatura",
+      "item": [
+        {
+          "name": "Criar Compra",
+          "id": "0692fc85-ca4e-4b25-ab00-70707a2f2078",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"customerId\":1,\n    \"amount\": 4,\n    \"description\": \"UBER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/faturas/purchase",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "faturas",
+                "purchase"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver compras historico em aberto",
+          "id": "37133949-a28a-4ede-a852-2c49b1a40c48",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/faturas/customer/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "faturas",
+                "customer",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pagamento Fatura",
+          "id": "e934cf83-61e4-4d5f-afe7-8675e5fb9cbb",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"customerId\":1,\n    \"amount\": 2,\n    \"method\": \"BANK_BALANCE\" //BANK_BALANCE ou CARD_DEPOSIT\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/faturas/pay-invoice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "faturas",
+                "pay-invoice"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Fechar Fatura",
+          "id": "7df7965d-1d88-47fa-a228-61fef089b0da",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"customerId\":1,\n    \"amount\": 2,\n    \"method\": \"BANK_BALANCE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/faturas/close-invoice/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "faturas",
+                "close-invoice",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "b76b29ac-25d2-4eb4-a1e0-5e9787bbdf02"
+    }
+  ],
+  "variable": [
+    {
+      "id": "71b05fed-00b9-4d13-8cfa-54c4dbe4ce13",
+      "key": "baseUrl",
+      "value": "http://localhost:8082"
+    }
+  ]
+}
