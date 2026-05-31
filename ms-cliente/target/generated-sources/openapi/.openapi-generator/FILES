@@ -1,7 +1,0 @@
-src/main/java/com/github/mscliente/api/ApiUtil.java
-src/main/java/com/github/mscliente/api/CustomerApi.java
-src/main/java/com/github/mscliente/dto/CartaoDTO.java
-src/main/java/com/github/mscliente/dto/CreateCustomerRequest.java
-src/main/java/com/github/mscliente/dto/CustomerResponse.java
-src/main/java/com/github/mscliente/dto/DepositRequest.java
-src/main/java/com/github/mscliente/dto/UpdatePixKeyRequest.java

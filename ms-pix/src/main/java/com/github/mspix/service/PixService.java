@@ -30,7 +30,7 @@ public class PixService {
         }
 
         if (origin.getBalance().compareTo(request.getAmount()) < 0) {
-            throw new RuntimeException("Insufficient balance");
+            throw new RuntimeException("Saldo insuficiente");
         }
 
         CustomerResponse destination;
@@ -41,13 +41,11 @@ public class PixService {
         }
 
         if (origin.getId().equals(destination.getId())) {
-            throw new RuntimeException("Cannot transfer to yourself");
+            throw new RuntimeException("Não é possível transferir para si mesmo");
         }
 
-        // Debit origin
         customerClient.updateBalance(origin.getId(), request.getAmount().negate());
 
-        // Credit destination
         customerClient.updateBalance(destination.getId(), request.getAmount());
 
         PixPayment payment = PixPayment.builder()

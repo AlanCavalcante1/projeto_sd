@@ -14,7 +14,13 @@ spring:
         - id: ms-cliente-internal-block
           uri: http://localhost:8080
           predicates:
-            - Path=/api/customers/*/update-balance
+            - Path=/api/customers/*/interno/**
+          filters:
+            - SetStatus=403
+        - id: ms-cartao-internal-block
+          uri: http://localhost:8080
+          predicates:
+            - Path=/api/cartoes/interno/**
           filters:
             - SetStatus=403
         - id: ms-cliente
@@ -37,4 +43,4 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: http://eureka-server:8761/eureka/

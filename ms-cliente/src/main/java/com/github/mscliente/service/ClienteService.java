@@ -27,10 +27,10 @@ public class ClienteService {
     @Transactional
     public CustomerResponse createCustomer(CreateCustomerRequest dto) {
         if (repository.existsByCpf(dto.getCpf())) {
-            throw new RuntimeException("CPF already in use");
+            throw new RuntimeException("CPF já está em uso");
         }
         if (repository.existsByEmail(dto.getEmail())) {
-            throw new RuntimeException("Email already in use");
+            throw new RuntimeException("Email já está em uso");
         }
 
         Customer customer = Customer.builder()
@@ -49,21 +49,13 @@ public class ClienteService {
     public List<CustomerResponse> findAll() {
         return repository.findAll().stream()
                 .map(this::toDTO)
-								.toList();
+                .toList();
     }
 
     public CustomerResponse findById(Long id) {
         return repository.findById(id)
                 .map(this::toDTO)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with ID: " + id));
-    }
-
-    @Transactional
-    public void delete(Long id) {
-        if (!repository.existsById(id)) {
-            throw new ResourceNotFoundException("Customer not found with ID: " + id);
-        }
-        repository.deleteById(id);
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o ID: " + id));
     }
 
     @Transactional
@@ -72,7 +64,7 @@ public class ClienteService {
             throw new RuntimeException("Chave PIX já está em uso");
         }
         Customer customer = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o ID: " + id));
         customer.setPixKey(pixKey);
         return toDTO(repository.save(customer));
     }
@@ -80,7 +72,7 @@ public class ClienteService {
     @Transactional
     public void deletePixKey(Long id) {
         Customer customer = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o ID: " + id));
         customer.setPixKey(null);
         repository.save(customer);
     }
@@ -88,10 +80,10 @@ public class ClienteService {
     @Transactional
     public CustomerResponse depositBalance(Long id, BigDecimal amount) {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Deposit amount must be positive");
+            throw new IllegalArgumentException("O valor do depósito deve ser positivo");
         }
         Customer customer = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o ID: " + id));
 
         BigDecimal currentBalance = customer.getBalance() != null ? customer.getBalance() : BigDecimal.ZERO;
         customer.setBalance(currentBalance.add(amount));
@@ -102,13 +94,13 @@ public class ClienteService {
     public CustomerResponse findByPixKey(String pixKey) {
         return repository.findByPixKey(pixKey)
                 .map(this::toDTO)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with PIX key: " + pixKey));
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com a chave PIX: " + pixKey));
     }
 
     @Transactional
     public void updateBalance(Long id, BigDecimal amount) {
         Customer customer = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o ID: " + id));
 
         BigDecimal currentBalance = customer.getBalance() != null ? customer.getBalance() : BigDecimal.ZERO;
         customer.setBalance(currentBalance.add(amount));
@@ -123,7 +115,7 @@ public class ClienteService {
         dto.setCpf(customer.getCpf());
         dto.setPixKey(customer.getPixKey());
         dto.setPhone(customer.getPhone());
-        dto.setBalance(customer.getBalance() != null ? customer.getBalance().doubleValue() : null);
+        dto.setBalance(customer.getBalance() != null ? customer.getBalance().doubleValue() : (double) 0);
         if (customer.getCreatedAt() != null) {
             dto.setCreatedAt(customer.getCreatedAt().atOffset(ZoneOffset.UTC));
         }

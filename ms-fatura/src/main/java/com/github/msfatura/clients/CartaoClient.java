@@ -11,13 +11,13 @@ import java.math.BigDecimal;
 @FeignClient(name = "ms-cartao")
 public interface CartaoClient {
 
-    @PostMapping("/api/cartoes/internal/update-balances/{customerId}")
+    @PostMapping("/api/cartoes/interno/update-balances/{customerId}")
     void updateBalances(@PathVariable("customerId") Long customerId, @RequestParam("amount") BigDecimal amount);
 
-    @PostMapping("/api/cartoes/internal/pay-invoice/{customerId}")
+    @PostMapping("/api/cartoes/interno/pay-invoice/{customerId}")
     void payInvoiceInternal(@PathVariable("customerId") Long customerId, @RequestParam("amount") BigDecimal amount, @RequestParam("useDeposit") boolean useDeposit);
 
-    @PostMapping("/api/cartoes/internal/close-invoice/{customerId}")
+    @PostMapping("/api/cartoes/interno/close-invoice/{customerId}")
     void closeInvoiceInternal(@PathVariable("customerId") Long customerId);
 
     @GetMapping("/api/cartoes/customer/{customerId}")

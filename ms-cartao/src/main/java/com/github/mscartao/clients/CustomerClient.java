@@ -14,6 +14,6 @@ public interface CustomerClient {
     @GetMapping("/api/customers/{id}")
     CustomerResponse findById(@PathVariable("id") Long id);
 
-    @PostMapping("/api/customers/{id}/update-balance")
+    @PostMapping("/api/customers/{id}/interno/update-balance")
     void updateBalance(@PathVariable("id") Long id, @RequestParam("amount") BigDecimal amount);
 }

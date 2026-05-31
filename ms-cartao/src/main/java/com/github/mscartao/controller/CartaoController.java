@@ -36,19 +36,19 @@ public class CartaoController {
         return ResponseEntity.ok(service.getCartaoDetails(customerId));
     }
 
-    @PostMapping("/internal/update-balances/{customerId}")
+    @PostMapping("/interno/update-balances/{customerId}")
     public ResponseEntity<Void> updateBalances(@PathVariable Long customerId, @RequestParam BigDecimal amount) {
         service.updateBalances(customerId, amount);
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/internal/pay-invoice/{customerId}")
+    @PostMapping("/interno/pay-invoice/{customerId}")
     public ResponseEntity<Void> payInvoiceInternal(@PathVariable Long customerId, @RequestParam BigDecimal amount, @RequestParam boolean useDeposit) {
         service.payInvoiceInternal(customerId, amount, useDeposit);
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/internal/close-invoice/{customerId}")
+    @PostMapping("/interno/close-invoice/{customerId}")
     public ResponseEntity<Void> closeInvoiceInternal(@PathVariable Long customerId) {
         service.closeCard(customerId);
         return ResponseEntity.ok().build();

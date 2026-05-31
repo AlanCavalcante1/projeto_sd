@@ -18,7 +18,7 @@ public class GlobalAdviceHandler {
 
         ErrorResponse error = new ErrorResponse(
                 status,
-                "Error from external service: " + ex.getMessage(),
+                "Erro em serviço externo: " + ex.getMessage(),
                 LocalDateTime.now()
         );
         return ResponseEntity.status(status).body(error);

@@ -28,15 +28,13 @@ public class CartaoService {
 
     @Transactional
     public Cartao activateCard(Long customerId) {
-        // 1. Check if customer exists in ms-cliente
         try {
             customerClient.findById(customerId);
         } catch (FeignException.NotFound e) {
             throw new ResourceNotFoundException("Cliente não encontrado");
         }
 
-        // 2. Check if customer already has a card
-        java.util.Optional<Cartao> existingCard = repository.findByCustomerId(customerId);
+        var existingCard = repository.findByCustomerId(customerId);
         if (existingCard.isPresent()) {
             Cartao cartao = existingCard.get();
             cartao.setStatus(CardStatus.ACTIVE);
@@ -60,7 +58,7 @@ public class CartaoService {
     @Transactional
     public Cartao deactivateCard(Long customerId) {
         Cartao cartao = repository.findByCustomerId(customerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Card not found for this customer"));
+                .orElseThrow(() -> new ResourceNotFoundException("Cartão não encontrado para este cliente"));
 
         cartao.setStatus(CardStatus.INACTIVE);
         return repository.save(cartao);
@@ -69,19 +67,19 @@ public class CartaoService {
     @Transactional
     public Cartao loadCardBalance(Long customerId, BigDecimal amount) {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Amount must be positive");
+            throw new IllegalArgumentException("O valor deve ser positivo");
         }
 
         Cartao cartao = repository.findByCustomerId(customerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Card not found for this customer"));
+                .orElseThrow(() -> new IllegalArgumentException("Cartão não encontrado para este cliente"));
 
         if (!CardStatus.ACTIVE.equals(cartao.getStatus())) {
-            throw new IllegalArgumentException("Card is not active");
+            throw new IllegalArgumentException("O cartão não está ativo");
         }
 
         CustomerResponse customer = customerClient.findById(customerId);
         if (customer.getBalance().compareTo(amount) < 0) {
-            throw new IllegalArgumentException("Insufficient bank balance");
+            throw new IllegalArgumentException("Saldo bancário insuficiente");
         }
 
         // Deduct from bank account
@@ -89,17 +87,17 @@ public class CartaoService {
 
         // Add to card balance
         cartao.setValorDepositado(cartao.getValorDepositado().add(amount));
-        
+
         return repository.save(cartao);
     }
 
     @Transactional
     public void updateBalances(Long customerId, BigDecimal purchaseAmount) {
         Cartao cartao = repository.findByCustomerId(customerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Card not found for this customer"));
+                .orElseThrow(() -> new ResourceNotFoundException("Cartão não encontrado para este cliente"));
 
         if (!CardStatus.ACTIVE.equals(cartao.getStatus())) {
-            throw new IllegalArgumentException("Card is not active");
+            throw new IllegalArgumentException("O cartão não está ativo");
         }
 
         BigDecimal novoValorFatura = cartao.getValorFatura().add(purchaseAmount);
@@ -108,15 +106,14 @@ public class CartaoService {
             throw new IllegalArgumentException("Compra negada: valor excede o saldo depositado (limite)");
         }
 
-        // Increase invoice value
         cartao.setValorFatura(novoValorFatura);
-        
+
         repository.save(cartao);
     }
 
     public CartaoDetailsResponse getCartaoDetails(Long customerId) {
         Cartao cartao = repository.findByCustomerId(customerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Card not found for this customer"));
+                .orElseThrow(() -> new ResourceNotFoundException("Cartão não encontrado para este cliente"));
 
         List<CartaoDetailsResponse.FaturaDTO> compras;
         try {
@@ -131,23 +128,21 @@ public class CartaoService {
     @Transactional
     public void payInvoiceInternal(Long customerId, BigDecimal amount, boolean useDeposit) {
         Cartao cartao = repository.findByCustomerId(customerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Card not found for this customer"));
+                .orElseThrow(() -> new ResourceNotFoundException("Cartão não encontrado para este cliente"));
 
-        // Reduce the invoice total
         cartao.setValorFatura(cartao.getValorFatura().subtract(amount));
-        
-        // If it's zero or very close (due to rounding), set to exactly zero and unlock
-        if (cartao.getValorFatura().compareTo(BigDecimal.valueOf(0.01)) < 0) {
+
+        if (cartao.getValorFatura().compareTo(BigDecimal.ZERO) <= 0) {
             cartao.setValorFatura(BigDecimal.ZERO);
             if (CardStatus.BLOCKED.equals(cartao.getStatus())) {
                 cartao.setStatus(CardStatus.ACTIVE);
             }
         }
 
-        // If paying with deposited balance, also reduce the available limit
+        // Se pago com depósito, deduzir do valor depositado do cartao
         if (useDeposit) {
             if (cartao.getValorDepositado().compareTo(amount) < 0) {
-                throw new IllegalArgumentException("Insufficient deposited balance to pay invoice");
+                throw new IllegalArgumentException("Saldo depositado insuficiente para pagar a fatura");
             }
             cartao.setValorDepositado(cartao.getValorDepositado().subtract(amount));
         }
@@ -158,16 +153,12 @@ public class CartaoService {
     @Transactional
     public void closeCard(Long customerId) {
         Cartao cartao = repository.findByCustomerId(customerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Card not found for this customer"));
-        
+                .orElseThrow(() -> new ResourceNotFoundException("Cartão não encontrado para este cliente"));
+
         if (cartao.getValorFatura().compareTo(BigDecimal.ZERO) > 0) {
             cartao.setStatus(CardStatus.BLOCKED);
             repository.save(cartao);
         }
-    }
-
-    public java.util.Optional<Cartao> findByCustomerId(Long customerId) {
-        return repository.findByCustomerId(customerId);
     }
 
     private String generateRandomCardNumber() {

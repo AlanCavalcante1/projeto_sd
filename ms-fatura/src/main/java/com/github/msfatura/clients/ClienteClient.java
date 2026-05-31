@@ -10,6 +10,6 @@ import java.math.BigDecimal;
 @FeignClient(name = "ms-cliente")
 public interface ClienteClient {
 
-    @PostMapping("/api/customers/{id}/update-balance")
+    @PostMapping("/api/customers/{id}/interno/update-balance")
     void updateBalance(@PathVariable("id") Long id, @RequestParam("amount") BigDecimal amount);
 }
