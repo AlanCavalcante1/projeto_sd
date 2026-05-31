@@ -1,5 +1,7 @@
 package com.github.msfatura.service;
 
+import com.github.msfatura.dto.CustomerResponse;
+import com.github.msfatura.dto.CartaoDetailsResponse;
 import com.github.msfatura.clients.CartaoClient;
 import com.github.msfatura.clients.ClienteClient;
 import com.github.msfatura.config.RabbitMQConfig;
@@ -68,13 +70,28 @@ public class PurchaseService {
         List<Fatura> invoicesToPay = getInvoicesToPay(request.getCustomerId());
         BigDecimal totalDue = calculateTotalValue(invoicesToPay);
 
-        // DISPARAR MENSAGEM EM VEZ DE FEIGN SÍNCRONO
+        // VALIDAÇÃO SÍNCRONA DE SALDO
+        if (BANK_BALANCE.equals(request.getMethod())) {
+            CustomerResponse customer = clienteClient.getCustomerById(request.getCustomerId());
+            BigDecimal balance = customer.getBalance() != null ? customer.getBalance() : BigDecimal.ZERO;
+            if (balance.compareTo(totalDue) < 0) {
+                throw new IllegalArgumentException("Saldo bancário insuficiente para pagar a fatura. Saldo: " + balance + ", Fatura: " + totalDue);
+            }
+        } else if (CARD_DEPOSIT.equals(request.getMethod())) {
+            CartaoDetailsResponse card = cartaoClient.getCartaoDetails(request.getCustomerId());
+            BigDecimal deposit = card.getCartao().getValorDepositado() != null ? card.getCartao().getValorDepositado() : BigDecimal.ZERO;
+            if (deposit.compareTo(totalDue) < 0) {
+                throw new IllegalArgumentException("Saldo depositado no cartão insuficiente para pagar a fatura. Disponível: " + deposit);
+            }
+        }
+
+        // DISPARAR MENSAGEM VIA EXCHANGE (PUB/SUB)
         PagamentoFaturaEvent event = new PagamentoFaturaEvent(
                 request.getCustomerId(),
                 totalDue,
-                request.getMethod()
+                request.getMethod().name()
         );
-        rabbitTemplate.convertAndSend(RabbitMQConfig.PAGAMENTO_FATURA_FILA, event);
+        rabbitTemplate.convertAndSend(RabbitMQConfig.PAGAMENTO_FATURA_EXCHANGE, "", event);
 
         // Atualizar status local imediatamente para o usuário
         for (Fatura f : invoicesToPay) {

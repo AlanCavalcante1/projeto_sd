@@ -94,6 +94,16 @@ services:
     networks:
       - microservices-net
 
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - microservices-net
+
 networks:
   microservices-net:
     driver: bridge

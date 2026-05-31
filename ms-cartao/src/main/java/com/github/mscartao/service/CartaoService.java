@@ -64,6 +64,23 @@ public class CartaoService {
         Cartao cartao = repository.findByCustomerId(customerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cartão não encontrado para este cliente"));
 
+        // Verificar se há faturas abertas ou vencidas antes de desativar
+        try {
+            List<CartaoDetailsResponse.FaturaDTO> faturas = faturaClient.getFaturasByCustomerId(customerId);
+            boolean hasPending = faturas.stream()
+                    .anyMatch(f -> "ABERTA".equals(f.getStatus()) || "VENCIDA".equals(f.getStatus()));
+            
+            if (hasPending) {
+                throw new IllegalArgumentException("Não é possível desativar o cartão com faturas abertas ou fechadas pendentes de pagamento.");
+            }
+        } catch (Exception e) {
+            if (!(e instanceof IllegalArgumentException)) {
+                // Se for erro de comunicação, podemos decidir se permitimos ou não. 
+                // Por segurança, vamos apenas logar e seguir se for ResourceNotFound, mas aqui vamos barrar se for o nosso erro.
+                if (e.getMessage().contains("faturas abertas")) throw (RuntimeException) e;
+            }
+        }
+
         cartao.setStatus(CardStatus.INACTIVE);
         return repository.save(cartao);
     }
@@ -138,9 +155,12 @@ public class CartaoService {
 
         if (cartao.getValorFatura().compareTo(BigDecimal.ZERO) <= 0) {
             cartao.setValorFatura(BigDecimal.ZERO);
-            if (CardStatus.BLOCKED.equals(cartao.getStatus())) {
-                cartao.setStatus(CardStatus.ACTIVE);
-            }
+        }
+
+        // Se o cartão estava bloqueado por fatura fechada, ao pagar as faturas vencidas
+        // ele deve voltar a ser ativo, mesmo que ainda existam compras "Abertas" (fatura futura).
+        if (CardStatus.BLOCKED.equals(cartao.getStatus())) {
+            cartao.setStatus(CardStatus.ACTIVE);
         }
 
         if (useDeposit) {

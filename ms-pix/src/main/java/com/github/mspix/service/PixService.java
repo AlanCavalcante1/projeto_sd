@@ -5,6 +5,7 @@ import com.github.mspix.config.RabbitMQConfig;
 import com.github.mspix.dto.CustomerResponse;
 import com.github.mspix.dto.PixTransferRequest;
 import com.github.mspix.event.PixTransferEvent;
+import com.github.mspix.exception.InsufficientBalanceException;
 import com.github.mspix.exception.ResourceNotFoundException;
 import com.github.mspix.model.PixPayment;
 import com.github.mspix.repository.PixPaymentRepository;
@@ -35,7 +36,7 @@ public class PixService {
         }
 
         if (origin.getBalance().compareTo(request.getAmount()) < 0) {
-            throw new RuntimeException("Saldo insuficiente");
+            throw new InsufficientBalanceException("Saldo insuficiente");
         }
 
         CustomerResponse destination;
@@ -46,7 +47,7 @@ public class PixService {
         }
 
         if (origin.getId().equals(destination.getId())) {
-            throw new RuntimeException("Não é possível transferir para si mesmo");
+            throw new InsufficientBalanceException("Não é possível transferir para si mesmo");
         }
 
         // 2. Salva registro como PENDENTE

@@ -103,7 +103,13 @@ public class ClienteService {
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o ID: " + id));
 
         BigDecimal currentBalance = customer.getBalance() != null ? customer.getBalance() : BigDecimal.ZERO;
-        customer.setBalance(currentBalance.add(amount));
+        BigDecimal newBalance = currentBalance.add(amount);
+
+        if (newBalance.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Saldo insuficiente para realizar a operação. Saldo atual: " + currentBalance);
+        }
+
+        customer.setBalance(newBalance);
         repository.save(customer);
     }
 
@@ -113,6 +119,10 @@ public class ClienteService {
                 .orElseThrow(() -> new ResourceNotFoundException("Origem não encontrada"));
         Customer destination = repository.findById(destinationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Destino não encontrado"));
+
+        if (origin.getBalance().compareTo(amount) < 0) {
+            throw new IllegalArgumentException("Saldo insuficiente para transferência PIX. Saldo atual: " + origin.getBalance());
+        }
 
         // Debit
         origin.setBalance(origin.getBalance().subtract(amount));

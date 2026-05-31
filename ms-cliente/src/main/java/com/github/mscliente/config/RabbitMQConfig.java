@@ -1,6 +1,6 @@
 package com.github.mscliente.config;
 
-import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.*;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitMQConfig {
 
     public static final String PIX_TRANSFERENCIA_FILA = "pix-transferencia-fila";
-    public static final String PAGAMENTO_FATURA_FILA = "pagamento-fatura-fila";
+    public static final String PAGAMENTO_FATURA_EXCHANGE = "pagamento-fatura-exchange";
+    public static final String PAGAMENTO_FATURA_CLIENTE_FILA = "pagamento-fatura-cliente-fila";
     public static final String CARGA_CARTAO_FILA = "carga-cartao-fila";
 
     @Bean
@@ -19,8 +20,18 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public Queue pagamentoFaturaQueue() {
-        return new Queue(PAGAMENTO_FATURA_FILA, true);
+    public FanoutExchange pagamentoFaturaExchange() {
+        return new FanoutExchange(PAGAMENTO_FATURA_EXCHANGE);
+    }
+
+    @Bean
+    public Queue pagamentoFaturaClienteQueue() {
+        return new Queue(PAGAMENTO_FATURA_CLIENTE_FILA, true);
+    }
+
+    @Bean
+    public Binding bindPagamentoFaturaCliente(Queue pagamentoFaturaClienteQueue, FanoutExchange pagamentoFaturaExchange) {
+        return BindingBuilder.bind(pagamentoFaturaClienteQueue).to(pagamentoFaturaExchange);
     }
 
     @Bean
@@ -30,6 +41,7 @@ public class RabbitMQConfig {
 
     @Bean
     public MessageConverter jsonMessageConverter() {
-        return new Jackson2JsonMessageConverter();
+        Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter();
+        return converter;
     }
 }

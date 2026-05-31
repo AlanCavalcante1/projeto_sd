@@ -12,5 +12,5 @@ import java.math.BigDecimal;
 public class PagamentoFaturaEvent {
     private Long customerId;
     private BigDecimal amount;
-    private PaymentRequest.PaymentMethod method;
+    private String method;
 }

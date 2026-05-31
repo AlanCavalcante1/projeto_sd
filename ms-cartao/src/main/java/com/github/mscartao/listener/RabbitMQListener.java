@@ -29,7 +29,7 @@ public class RabbitMQListener {
         }
     }
 
-    @RabbitListener(queues = RabbitMQConfig.PAGAMENTO_FATURA_FILA)
+    @RabbitListener(queues = RabbitMQConfig.PAGAMENTO_FATURA_CARTAO_FILA)
     public void handlePagamentoFatura(PagamentoFaturaEvent event) {
         log.info("Recebido evento de pagamento de fatura para o cliente: {} no valor de {}", 
                 event.getCustomerId(), event.getAmount());

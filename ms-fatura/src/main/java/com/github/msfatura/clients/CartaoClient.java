@@ -1,5 +1,6 @@
 package com.github.msfatura.clients;
 
+import com.github.msfatura.dto.CartaoDetailsResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,5 +22,5 @@ public interface CartaoClient {
     void closeInvoiceInternal(@PathVariable("customerId") Long customerId);
 
     @GetMapping("/api/cartoes/customer/{customerId}")
-    Object getCartaoDetails(@PathVariable("customerId") Long customerId);
+    CartaoDetailsResponse getCartaoDetails(@PathVariable("customerId") Long customerId);
 }
