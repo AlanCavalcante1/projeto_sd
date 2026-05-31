@@ -367,35 +367,6 @@
           "response": []
         },
         {
-          "name": "Pagamento Fatura",
-          "id": "e934cf83-61e4-4d5f-afe7-8675e5fb9cbb",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"customerId\":1,\n    \"amount\": 2,\n    \"method\": \"BANK_BALANCE\" //BANK_BALANCE ou CARD_DEPOSIT\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/faturas/pay-invoice",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "faturas",
-                "pay-invoice"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
           "name": "Fechar Fatura",
           "id": "7df7965d-1d88-47fa-a228-61fef089b0da",
           "request": {
@@ -403,7 +374,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"customerId\":1,\n    \"amount\": 2,\n    \"method\": \"BANK_BALANCE\"\n}",
+              "raw": "",
               "options": {
                 "raw": {
                   "language": "json"
@@ -420,6 +391,35 @@
                 "faturas",
                 "close-invoice",
                 "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pagamento Fatura",
+          "id": "e934cf83-61e4-4d5f-afe7-8675e5fb9cbb",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"customerId\":1,\n    \"method\": \"CARD_DEPOSIT\" //BANK_BALANCE ou CARD_DEPOSIT\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/faturas/pay-invoice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "faturas",
+                "pay-invoice"
               ]
             }
           },

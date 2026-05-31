@@ -107,6 +107,22 @@ public class ClienteService {
         repository.save(customer);
     }
 
+    @Transactional
+    public void executePixTransfer(Long originId, Long destinationId, BigDecimal amount) {
+        Customer origin = repository.findById(originId)
+                .orElseThrow(() -> new ResourceNotFoundException("Origem não encontrada"));
+        Customer destination = repository.findById(destinationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Destino não encontrado"));
+
+        // Debit
+        origin.setBalance(origin.getBalance().subtract(amount));
+        // Credit
+        destination.setBalance(destination.getBalance().add(amount));
+
+        repository.save(origin);
+        repository.save(destination);
+    }
+
     private CustomerResponse toDTO(Customer customer) {
         CustomerResponse dto = new CustomerResponse();
         dto.setId(customer.getId());

@@ -2,14 +2,19 @@ package com.github.msfatura.service;
 
 import com.github.msfatura.clients.CartaoClient;
 import com.github.msfatura.clients.ClienteClient;
+import com.github.msfatura.config.RabbitMQConfig;
 import com.github.msfatura.dto.PaymentRequest;
+import com.github.msfatura.dto.PaymentResponse;
 import com.github.msfatura.dto.PurchaseRequest;
+import com.github.msfatura.event.FaturaFechadaEvent;
+import com.github.msfatura.event.PagamentoFaturaEvent;
 import com.github.msfatura.exception.ResourceNotFoundException;
 import com.github.msfatura.model.Fatura;
 import com.github.msfatura.model.StatusFatura;
 import com.github.msfatura.repository.FaturaRepository;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +32,7 @@ public class PurchaseService {
     private final FaturaRepository repository;
     private final CartaoClient cartaoClient;
     private final ClienteClient clienteClient;
+    private final RabbitTemplate rabbitTemplate;
 
     @Transactional
     public Fatura processPurchase(PurchaseRequest request) {
@@ -58,26 +64,32 @@ public class PurchaseService {
     }
 
     @Transactional
-    public Object payInvoice(PaymentRequest request) {
+    public PaymentResponse payInvoice(PaymentRequest request) {
         List<Fatura> invoicesToPay = getInvoicesToPay(request.getCustomerId());
         BigDecimal totalDue = calculateTotalValue(invoicesToPay);
-        BigDecimal amountToPay = determineAmountToPay(request, totalDue);
 
-        processPaymentByMethod(request, amountToPay);
-        applyPaymentToIndividualInvoices(invoicesToPay, amountToPay);
+        // DISPARAR MENSAGEM EM VEZ DE FEIGN SÍNCRONO
+        PagamentoFaturaEvent event = new PagamentoFaturaEvent(
+                request.getCustomerId(),
+                totalDue,
+                request.getMethod()
+        );
+        rabbitTemplate.convertAndSend(RabbitMQConfig.PAGAMENTO_FATURA_FILA, event);
 
-        return cartaoClient.getCartaoDetails(request.getCustomerId());
+        // Atualizar status local imediatamente para o usuário
+        for (Fatura f : invoicesToPay) {
+            f.setStatus(StatusFatura.PAGA);
+            repository.save(f);
+        }
+
+        return new PaymentResponse("Pagamento recebido e em processamento.", "PROCESSANDO");
     }
 
     private List<Fatura> getInvoicesToPay(Long customerId) {
-        List<Fatura> invoices = repository.findByCustomerIdAndStatusOrderByCreatedAtAsc(customerId, StatusFatura.ABERTA);
-        invoices.addAll(repository.findByCustomerIdAndStatusOrderByCreatedAtAsc(customerId, StatusFatura.VENCIDA));
-        
+        List<Fatura> invoices = repository.findByCustomerIdAndStatusOrderByCreatedAtAsc(customerId, StatusFatura.VENCIDA);
         if (invoices.isEmpty()) {
-            throw new ResourceNotFoundException("Nenhuma fatura em aberto ou fechada encontrada para este cliente");
+            throw new IllegalArgumentException("Nenhuma fatura fechada encontrada para este cliente. Feche a fatura antes de pagar.");
         }
-        
-        invoices.sort(Comparator.comparing(Fatura::getCreatedAt));
         return invoices;
     }
 
@@ -87,62 +99,17 @@ public class PurchaseService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    private BigDecimal determineAmountToPay(PaymentRequest request, BigDecimal totalDue) {
-        if (CARD_DEPOSIT.equals(request.getMethod())) {
-            return totalDue;
-        }
-        if (request.getAmount() == null || request.getAmount().compareTo(totalDue) >= 0) {
-            return totalDue;
-        }
-        return request.getAmount();
-    }
-
-    private void processPaymentByMethod(PaymentRequest request, BigDecimal amount) {
-        if (BANK_BALANCE.equals(request.getMethod())) {
-            executeBankPayment(request.getCustomerId(), amount);
-        } else {
-            executeCardDepositPayment(request.getCustomerId(), amount);
-        }
-    }
-
-    private void executeBankPayment(Long customerId, BigDecimal amount) {
-        try {
-            clienteClient.updateBalance(customerId, amount.negate());
-        } catch (FeignException.BadRequest e) {
-            throw new IllegalArgumentException("Saldo bancário insuficiente para pagar a fatura");
-        }
-        cartaoClient.payInvoiceInternal(customerId, amount, false);
-    }
-
-    private void executeCardDepositPayment(Long customerId, BigDecimal amount) {
-        try {
-            cartaoClient.payInvoiceInternal(customerId, amount, true);
-        } catch (FeignException.BadRequest e) {
-            throw new IllegalArgumentException("Saldo depositado no cartão insuficiente para pagar a fatura");
-        }
-    }
-
-    private void applyPaymentToIndividualInvoices(List<Fatura> invoices, BigDecimal amount) {
-        BigDecimal remaining = amount;
-        for (Fatura f : invoices) {
-            if (remaining.compareTo(BigDecimal.ZERO) <= 0) break;
-
-            if (remaining.compareTo(f.getValor()) >= 0) {
-                remaining = remaining.subtract(f.getValor());
-                f.setStatus(StatusFatura.PAGA);
-            } else {
-                f.setValor(f.getValor().subtract(remaining));
-                remaining = BigDecimal.ZERO;
-            }
-            repository.save(f);
-        }
-    }
-
     @Transactional
     public List<Fatura> closeInvoice(Long customerId) {
         List<Fatura> openInvoices = repository.findByCustomerIdAndStatusOrderByCreatedAtAsc(customerId, StatusFatura.ABERTA);
+        
         if (openInvoices.isEmpty()) {
-            throw new ResourceNotFoundException("Não há compras em aberto para fechar a fatura");
+            // Se não há compras abertas, verificamos se já existem faturas fechadas (VENCIDA) para retornar
+            List<Fatura> closedInvoices = repository.findByCustomerIdAndStatusOrderByCreatedAtAsc(customerId, StatusFatura.VENCIDA);
+            if (closedInvoices.isEmpty()) {
+                throw new ResourceNotFoundException("Não há compras em aberto ou faturas fechadas para este cliente");
+            }
+            return closedInvoices;
         }
 
         for (Fatura f : openInvoices) {
@@ -150,7 +117,7 @@ public class PurchaseService {
             repository.save(f);
         }
 
-        cartaoClient.closeInvoiceInternal(customerId);
+        rabbitTemplate.convertAndSend(RabbitMQConfig.FATURA_FECHADA_FILA, new FaturaFechadaEvent(customerId));
         return openInvoices;
     }
 

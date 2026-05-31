@@ -1,15 +1,15 @@
-# Stage 1: Build
-FROM maven:3.9.6-eclipse-temurin-21 AS build
-WORKDIR /app
+# Build Stage
+FROM maven:3.9.6-eclipse-temurin-21-jammy AS build
+WORKDIR /build
 COPY pom.xml .
-RUN mvn dependency:go-offline -B || mvn dependency:go-offline -B || true
+RUN mvn dependency:go-offline -B
 COPY src ./src
 RUN mvn clean package -DskipTests -B
 
-# Stage 2: Run
+# Final Stage
 FROM eclipse-temurin:21-jre-jammy
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
-EXPOSE 8083
+RUN groupadd -r appgroup && useradd -r -g appgroup appuser
+USER appuser
+COPY --from=build /build/target/*.jar app.jar
 ENTRYPOINT ["java", "-jar", "app.jar"]

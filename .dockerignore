@@ -1,0 +1,12 @@
+**/target/
+**/.mvn/
+**/mvnw*
+**/.git/
+**/.idea/
+**/.vscode/
+**/Dockerfile
+**/docker-compose*
+**/init-db/
+**/MEMORY.md
+**/GEMINI.md
+.DS_Store

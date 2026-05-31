@@ -31,10 +31,18 @@ public class PixPayment {
     @Column(nullable = false)
     private BigDecimal amount;
 
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private PixStatus status = PixStatus.PENDENTE;
+
     private LocalDateTime timestamp;
 
     @PrePersist
     protected void onCreate() {
         timestamp = LocalDateTime.now();
+    }
+
+    public enum PixStatus {
+        PENDENTE, CONCLUIDO, FALHA
     }
 }

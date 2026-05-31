@@ -2,14 +2,17 @@ package com.github.mscartao.service;
 
 import com.github.mscartao.clients.CustomerClient;
 import com.github.mscartao.clients.FaturaClient;
+import com.github.mscartao.config.RabbitMQConfig;
 import com.github.mscartao.dto.CartaoDetailsResponse;
 import com.github.mscartao.dto.CustomerResponse;
+import com.github.mscartao.event.CargaCartaoEvent;
 import com.github.mscartao.exception.ResourceNotFoundException;
 import com.github.mscartao.model.CardStatus;
 import com.github.mscartao.model.Cartao;
 import com.github.mscartao.repository.CartaoRepository;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +28,7 @@ public class CartaoService {
     private final CartaoRepository repository;
     private final CustomerClient customerClient;
     private final FaturaClient faturaClient;
+    private final RabbitTemplate rabbitTemplate;
 
     @Transactional
     public Cartao activateCard(Long customerId) {
@@ -77,15 +81,16 @@ public class CartaoService {
             throw new IllegalArgumentException("O cartão não está ativo");
         }
 
+        // Validação síncrona de saldo no ms-cliente
         CustomerResponse customer = customerClient.findById(customerId);
         if (customer.getBalance().compareTo(amount) < 0) {
             throw new IllegalArgumentException("Saldo bancário insuficiente");
         }
 
-        // Deduct from bank account
-        customerClient.updateBalance(customerId, amount.negate());
+        // DISPARAR MENSAGEM ASSÍNCRONA PARA DÉBITO NO BANCO
+        rabbitTemplate.convertAndSend(RabbitMQConfig.CARGA_CARTAO_FILA, new CargaCartaoEvent(customerId, amount));
 
-        // Add to card balance
+        // Adicionar ao saldo do cartão imediatamente (Eventual consistency no banco)
         cartao.setValorDepositado(cartao.getValorDepositado().add(amount));
 
         return repository.save(cartao);
@@ -107,7 +112,6 @@ public class CartaoService {
         }
 
         cartao.setValorFatura(novoValorFatura);
-
         repository.save(cartao);
     }
 
@@ -139,7 +143,6 @@ public class CartaoService {
             }
         }
 
-        // Se pago com depósito, deduzir do valor depositado do cartao
         if (useDeposit) {
             if (cartao.getValorDepositado().compareTo(amount) < 0) {
                 throw new IllegalArgumentException("Saldo depositado insuficiente para pagar a fatura");
